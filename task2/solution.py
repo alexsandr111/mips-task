@@ -8,29 +8,36 @@ OUT = ROOT / "results"
 
 
 def f(x, y):
+    # Уравнение варианта 11 задаёт наклон графика y в точке (x, y).
     return 5*x + 3*math.cos(y + 2.6)
 
 
 def euler(x, y, h):
+    # За шаг длины h значение y меняется примерно на h, умноженное на начальный наклон.
     return y + h*f(x, y)
 
 
 def euler_cauchy(x, y, h):
+    # Сначала делаем пробный шаг Эйлера, чтобы оценить наклон в конце шага.
     predictor = y + h*f(x, y)
+    # Для окончательного шага берём среднее двух наклонов: в начале и в прогнозируемом конце.
     return y + h*(f(x, y) + f(x+h, predictor))/2
 
 
 def runge_kutta(x, y, h):
+    # Четырежды оцениваем прибавку к y: по наклонам в начале, дважды в середине и в конце шага.
     k1 = h*f(x, y)
     k2 = h*f(x+h/2, y+k1/2)
     k3 = h*f(x+h/2, y+k2/2)
     k4 = h*f(x+h, y+k3)
+    # Две оценки из середины получают двойной вес. Сумма всех весов равна шести.
     return y + (k1+2*k2+2*k3+k4)/6
 
 
 def solve_cauchy():
     """Задание 1: y'=5x+3cos(y+2.6), y(1)=1.5, h=0.2, x in [1,3]."""
     methods = (euler, euler_cauchy, runge_kutta)
+    # Все три метода начинают с y = 1,5. Дальше каждый продолжает расчёт со своего значения.
     ys = [1.5]*3
     rows = []
     for i in range(11):
@@ -48,6 +55,7 @@ def gauss(matrix, rhs):
     b = rhs.copy()
     n = len(b)
     for col in range(n):
+        # Выбираем строку с самым большим по модулю коэффициентом в этом столбце.
         pivot = max(range(col, n), key=lambda row: abs(a[row][col]))
         if abs(a[pivot][col]) < 1e-14:
             raise ValueError("Вырожденная система")
@@ -59,6 +67,7 @@ def gauss(matrix, rhs):
                 a[i][j] -= m*a[col][j]
             b[i] -= m*b[col]
     y = [0.0]*n
+    # Последнюю неизвестную уже можно найти. Движемся вверх, подставляя найденные значения.
     for i in range(n-1, -1, -1):
         y[i] = (b[i]-sum(a[i][j]*y[j] for j in range(i+1,n)))/a[i][i]
     return y
@@ -70,6 +79,7 @@ def boundary_matrix():
     xs = [a+i*h for i in range(n+1)]
     matrix = [[0.0]*(n+1) for _ in range(n+1)]
     rhs = [0.0]*(n+1)
+    # Первые две строки связывают значения y в трёх соседних точках. Ещё две строки ниже задают условия на концах отрезка.
     for i in range(n-1):
         p, q, r = -3/xs[i], 5, 9
         matrix[i][i] = 1-h*p+h*h*q
@@ -87,6 +97,7 @@ def solve_boundary():
     """Задание 2: y''-3y'/x+5y=9, шаг 0.1."""
     xs, matrix, rhs = boundary_matrix()
     ys = gauss(matrix, rhs)
+    # Подставляем ответ в каждую строку системы и берём наибольшее расхождение левой и правой частей.
     residual = max(abs(sum(a*v for a,v in zip(row,ys))-b)
                    for row,b in zip(matrix,rhs))
     return [dict(i=i,x=x,y=y) for i,(x,y) in enumerate(zip(xs,ys))], residual
@@ -131,6 +142,7 @@ def plot_results(first, second):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    # Решаем обе задачи, затем сохраняем таблицы, графики и краткую сводку в results.
     first = solve_cauchy()
     second, residual = solve_boundary()
     write_csv("task1.csv", first)
