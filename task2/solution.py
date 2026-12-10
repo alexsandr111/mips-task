@@ -40,10 +40,12 @@ def solve_cauchy():
     # Все три метода начинают с y = 1,5. Дальше каждый продолжает расчёт со своего значения.
     ys = [1.5]*3
     rows = []
+    # Проходим 11 точек от 1 до 3. В каждой сохраняем три ответа в одну строку таблицы.
     for i in range(11):
         x = 1 + 0.2*i
         rows.append(dict(i=i, x=x, euler=ys[0],
                          euler_cauchy=ys[1], rk4=ys[2]))
+        # Из последней точки шагать дальше не нужно: значение при x = 3 уже записано.
         if i < 10:
             ys = [method(x, y, 0.2) for method, y in zip(methods, ys)]
     return rows
@@ -51,6 +53,7 @@ def solve_cauchy():
 
 def gauss(matrix, rhs):
     """Метод Гаусса с частичным выбором главного элемента."""
+    # Работаем с копиями: исходные коэффициенты понадобятся для проверки ответа.
     a = [r.copy() for r in matrix]
     b = rhs.copy()
     n = len(b)
@@ -61,6 +64,7 @@ def gauss(matrix, rhs):
             raise ValueError("Вырожденная система")
         a[col], a[pivot] = a[pivot], a[col]
         b[col], b[pivot] = b[pivot], b[col]
+        # Из каждой нижней строки вычитаем часть текущей строки, чтобы убрать одну неизвестную.
         for i in range(col+1, n):
             m = a[i][col]/a[col][col]
             for j in range(col, n):
@@ -77,6 +81,7 @@ def boundary_matrix():
     """Односторонние конечные разности из методички на узлах 0.8..1.1."""
     a, h, n = 0.8, 0.1, 3
     xs = [a+i*h for i in range(n+1)]
+    # Готовим четыре строки для четырёх уравнений. Каждый столбец соответствует одной точке отрезка.
     matrix = [[0.0]*(n+1) for _ in range(n+1)]
     rhs = [0.0]*(n+1)
     # Первые две строки связывают значения y в трёх соседних точках. Ещё две строки ниже задают условия на концах отрезка.
@@ -104,6 +109,7 @@ def solve_boundary():
 
 
 def write_csv(filename, rows):
+    # Первая строка CSV содержит названия столбцов, остальные — значения из расчёта.
     with (OUT/filename).open("w", encoding="utf-8-sig", newline="") as f_out:
         writer = csv.DictWriter(f_out, fieldnames=rows[0].keys())
         writer.writeheader()
@@ -119,6 +125,7 @@ def plot_results(first, second):
         print("Matplotlib отсутствует: CSV созданы, PNG не обновлены.")
         return
     fig, ax = plt.subplots(figsize=(9,5))
+    # Рисуем три кривые на одних осях, чтобы сравнить методы в каждой точке x.
     for key, label in (("euler","Euler"),("euler_cauchy","Euler-Cauchy"),
                        ("rk4","Runge-Kutta 4")):
         ax.plot([r["x"] for r in first], [r[key] for r in first],
@@ -130,6 +137,7 @@ def plot_results(first, second):
     fig.savefig(OUT/"plot_task1.png", dpi=160)
     plt.close(fig)
     fig, ax = plt.subplots(figsize=(9,5))
+    # На отдельном графике соединяем четыре значения, найденные для краевой задачи.
     ax.plot([r["x"] for r in second], [r["y"] for r in second],
             marker="o", label="Finite differences")
     ax.set(xlabel="x", ylabel="y(x)", title="Task 2: boundary-value problem")
